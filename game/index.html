@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASHEN LEDGER — 180 cards · 72 enemies · 15 floors · 60 relics · 48 events</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#14101c;color:#f2ead8;
+    font-family:Georgia,"Times New Roman",serif}
+  button{font-family:inherit;cursor:pointer}
+  #app{height:100vh;display:flex;flex-direction:column;
+    background:radial-gradient(1100px 520px at 50% -8%,#3a2a52 0%,#201830 46%,#14101c 100%)}
+  header{display:flex;align-items:center;gap:18px;padding:10px 20px 8px;
+    border-bottom:2px solid #8a6d3b;background:rgba(16,12,24,.72)}
+  h1{margin:0;font-size:34px;letter-spacing:4px;color:#ffd166;line-height:1;white-space:nowrap}
+  .counts{font-size:19px;font-weight:700;color:#cdbcf2;white-space:nowrap}
+  .counts b{color:#ffd166}
+  .stats{margin-left:auto;display:flex;gap:14px;align-items:center;font-size:19px;font-weight:700;white-space:nowrap}
+  .stats .hp{color:#ff8f8f}.stats .gold{color:#ffd166}.stats .fl{color:#9fd8e8}
+  .hbtn{background:#2c2144;color:#f2ead8;border:2px solid #8a6d3b;border-radius:8px;
+    padding:6px 12px;font-size:16px;font-weight:700}
+  .hbtn:hover{background:#3d2d5e}
+  #stage{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;padding:10px 20px 8px}
+  /* combat */
+  #arena{flex:1;min-height:0;display:flex;gap:18px;align-items:stretch}
+  .fighter{border:2px solid #8a6d3b;border-radius:14px;background:rgba(24,18,38,.86);
+    padding:12px 14px;text-align:center}
+  #player{flex:0 0 250px;display:flex;flex-direction:column;align-items:center;gap:6px}
+  #foes{flex:1;display:flex;gap:16px;justify-content:center;align-items:stretch}
+  .foe{flex:1;max-width:330px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer}
+  .foe.targetable{border-color:#ffd166;box-shadow:0 0 0 3px rgba(255,209,102,.35),0 0 26px rgba(255,122,69,.35)}
+  .foe.dead{opacity:.32;filter:grayscale(1)}
+  .fname{font-size:23px;font-weight:700;color:#ffe9b8;line-height:1.1}
+  .intent{font-size:20px;font-weight:900;letter-spacing:.5px;padding:4px 14px;border-radius:999px;
+    border:2px solid #00000055;color:#14101c;white-space:nowrap}
+  .intent.atk{background:#ff6b5e}.intent.blk{background:#7ec8e8}
+  .intent.buff{background:#ffd166}.intent.debuff{background:#c9a7ff}
+  .hpbar{width:100%;height:24px;background:#2a1220;border:2px solid #00000066;border-radius:7px;position:relative;overflow:hidden}
+  .hpbar i{display:block;height:100%;background:linear-gradient(90deg,#c93b4a,#ff7a5e)}
+  .hpbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:16px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:28px}
+  .badge{font-size:15px;font-weight:800;padding:2px 10px;border-radius:999px;background:#2c2144;border:1.5px solid #8a6d3b}
+  .badge.block{color:#9fd8e8}.badge.poison{color:#a8e063}.badge.vuln{color:#ff9ec4}
+  .badge.weak{color:#c9a7ff}.badge.str{color:#ffd166}
+  #log{flex:0 0 252px;border:2px solid #57447e;border-radius:14px;background:rgba(16,12,24,.8);
+    padding:10px 13px;font-size:15.5px;line-height:1.45;color:#d9cfee;overflow:hidden}
+  #log h3{margin:0 0 6px;font-size:16px;letter-spacing:2px;color:#ffd166}
+  #decision{display:flex;gap:12px;align-items:center;margin-top:9px;padding:8px 14px;
+    border:2px dashed #ffd166;border-radius:12px;background:rgba(58,42,18,.55);font-size:18px}
+  #decision b{color:#ffd166}
+  #decision button{background:#8a5a1d;color:#fff;border:2px solid #ffd166;border-radius:9px;
+    padding:7px 16px;font-size:17px;font-weight:900;white-space:nowrap}
+  #decision button:disabled{opacity:.42;cursor:default}
+  #handrow{display:flex;align-items:flex-end;gap:14px;margin-top:2px;min-height:256px;padding-bottom:10px}
+  .pile{flex:0 0 104px;text-align:center;font-size:16px;font-weight:800;color:#cdbcf2}
+  .pile .stack{height:118px;border:2.5px solid #8a6d3b;border-radius:10px;margin-bottom:5px;
+    background:repeating-linear-gradient(45deg,#33255a 0 10px,#281d47 10px 20px);
+    display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:900;color:#ffd166}
+  .pile.disc .stack{background:repeating-linear-gradient(-45deg,#4a2432 0 10px,#3a1c28 10px 20px)}
+  #energy{flex:0 0 118px;text-align:center}
+  #energy .orb{width:96px;height:96px;margin:0 auto 4px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff3b0,#ffb340 55%,#c96a12);
+    border:3px solid #ffe9b8;display:flex;align-items:center;justify-content:center;
+    font-size:37px;font-weight:900;color:#3a2405;box-shadow:0 0 26px rgba(255,179,64,.55)}
+  #energy div{font-size:16px;font-weight:900;letter-spacing:2px;color:#ffd166}
+  #hand{flex:1;display:flex;justify-content:center;align-items:flex-end;height:246px}
+  .card{flex:0 0 152px;width:152px;height:216px;margin:0 3px;border-radius:13px;padding:9px 11px;
+    border:3px solid #8a6d3b;color:#f7efdb;cursor:pointer;position:relative;
+    transform-origin:50% 115%;transition:transform .12s,box-shadow .12s;
+    display:flex;flex-direction:column;box-shadow:0 8px 20px rgba(0,0,0,.55)}
+  .card:hover{transform:translateY(-26px) rotate(0deg)!important;z-index:9}
+  .card.sel{transform:translateY(-34px) rotate(0deg)!important;z-index:10;
+    box-shadow:0 0 0 3px #ffd166,0 14px 30px rgba(0,0,0,.6)}
+  .card.unaffordable{filter:grayscale(.55) brightness(.72)}
+  .card .cost{position:absolute;top:-13px;left:-13px;width:44px;height:44px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff3b0,#ffb340 60%,#c96a12);
+    border:2.5px solid #ffe9b8;color:#3a2405;font-size:25px;font-weight:900;
+    display:flex;align-items:center;justify-content:center;z-index:2}
+  .card .cname{font-size:19px;font-weight:900;line-height:1.12;min-height:44px;padding-left:26px}
+  .card .ctype{font-size:13.5px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;opacity:.92}
+  .card .art{height:52px;margin:5px 0;border-radius:8px;background:rgba(0,0,0,.34);
+    display:flex;align-items:center;justify-content:center}
+  .card .ctext{font-size:15.5px;line-height:1.32}
+  .card .key{position:absolute;bottom:5px;right:9px;font-size:13px;font-weight:800;opacity:.75}
+  #endturn{flex:0 0 138px;height:96px;border-radius:14px;background:#7a2e22;color:#ffe9b8;
+    border:3px solid #ffb340;font-size:23px;font-weight:900;line-height:1.15}
+  #endturn:hover{background:#93402f}
+  /* map / panels */
+  .panel{margin:auto;width:min(1180px,96%);border:2.5px solid #8a6d3b;border-radius:16px;
+    background:rgba(22,16,36,.94);padding:22px 30px;text-align:center}
+  .panel h2{margin:0 0 8px;font-size:38px;color:#ffd166;letter-spacing:2px}
+  .panel p{font-size:19px;line-height:1.5;color:#e6dcf5}
+  .choices{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .choices .card{height:242px}
+  .choices .card .ctext{padding-bottom:24px}
+  .choice{background:#2c2144;border:2.5px solid #8a6d3b;border-radius:13px;color:#f2ead8;
+    padding:16px 20px;font-size:19px;font-weight:700;max-width:360px;line-height:1.4;text-align:center}
+  .choice:hover{border-color:#ffd166;background:#3d2d5e}
+  .choice:disabled{opacity:.42;cursor:default}
+  .choice .price{color:#ffd166;font-weight:900}
+  .bigbtn{background:#8a5a1d;color:#fff;border:2.5px solid #ffd166;border-radius:11px;
+    padding:12px 30px;font-size:21px;font-weight:900;margin-top:16px}
+  #mapwrap{flex:1;display:flex;gap:22px;min-height:0}
+  #map{flex:1;position:relative}
+  #mapside{flex:0 0 300px;border:2px solid #57447e;border-radius:14px;background:rgba(16,12,24,.85);
+    padding:14px 16px;font-size:16.5px;line-height:1.5;color:#d9cfee;overflow:hidden}
+  #mapside h3{margin:0 0 7px;color:#ffd166;letter-spacing:2px;font-size:17px}
+  .node{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
+    border:3px solid #57447e;background:#241a3e;color:#cdbcf2;font-size:24px;font-weight:900;
+    display:flex;align-items:center;justify-content:center;z-index:2}
+  .node.reach{border-color:#ffd166;color:#ffd166;cursor:pointer;box-shadow:0 0 18px rgba(255,209,102,.55);
+    animation:pulse 1.2s infinite alternate}
+  .node.done{background:#4d3a14;color:#ffd166;border-color:#8a6d3b}
+  .node.boss{width:78px;height:78px;margin:-39px 0 0 -39px;font-size:34px;border-color:#ff6b5e;color:#ff9d8f}
+  @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.13)}}
+  .floorlab{position:absolute;left:2px;font-size:15px;font-weight:800;color:#8f7fb8;transform:translateY(-50%)}
+  .overlay{position:absolute;inset:0;background:rgba(10,7,17,.82);display:flex;z-index:30}
+  .overlay .panel{text-align:left;max-height:92%;overflow:auto}
+  .overlay p,.overlay li{font-size:18px;line-height:1.5}
+  #toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:40;
+    background:#3a2405;border:2px solid #ffd166;color:#ffe9b8;border-radius:10px;
+    padding:9px 22px;font-size:19px;font-weight:800;display:none}
+  #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .relicline{font-size:16px;color:#cdbcf2}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>ASHEN LEDGER</h1>
+    <div class="counts"><b>180</b> cards · <b>72</b> enemies · <b>15</b> floors · <b>60</b> relics · <b>48</b> events</div>
+    <div class="stats" id="stats"></div>
+    <button class="hbtn" data-act="help">? Help</button>
+    <button class="hbtn" data-act="pause">Pause</button>
+    <button class="hbtn" data-act="mute" id="mutebtn">Sound on</button>
+  </header>
+  <main id="stage"></main>
+  <div id="toast"></div>
+  <p id="status" role="status" aria-live="polite"></p>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
